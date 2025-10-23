@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Streak</title>
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="description" content="Slutte-app på norsk: teller, kalender, mål, belønninger, poengtavle med ukesvinner, forrige uke og historikk som CSV." />
+  <style>
+    :root{color-scheme:light dark;--bg:#0b0f14;--surface:#10151c;--card:rgba(255,255,255,.04);--text:#e8eaee;--muted:#9aa3ac;--brand:#6ee7b7;--accent:#60a5fa;--ring:#60a5fa55;--radius:18px;--shadow:0 12px 40px rgba(0,0,0,.40)}
+    @media (prefers-color-scheme:light){:root{--bg:#f7fafc;--surface:#eef2f7;--card:rgba(0,0,0,.04);--text:#0d1320;--muted:#475569;--shadow:0 10px 28px rgba(0,0,0,.08)}}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(70vw 70vw at 15% -10%, rgba(96,165,250,.18), transparent 60%),radial-gradient(60vw 60vw at 110% 10%, rgba(110,231,183,.14), transparent 60%),var(--bg);color:var(--text);font:16px ui-sans-serif,-apple-system,system-ui,"Segoe UI",Roboto,Arial}
+    .wrap{max-width:980px;margin:0 auto;padding:20px 18px 96px;display:grid;gap:16px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5;background:linear-gradient(to bottom, color-mix(in lab, var(--bg) 95%, transparent), transparent);backdrop-filter:blur(6px);padding-bottom:6px}
+    .brand{display:flex;gap:12px;align-items:center}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--brand));box-shadow:var(--shadow)}
+    h1{font-size:18px;margin:0}.sub{color:var(--muted);font-size:12px}
+    .bar{display:flex;gap:10px;align-items:center}
+    .chip{font-size:12px;padding:.45rem .7rem;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22}
+    .badge{font-size:11px;padding:.25rem .5rem;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#fde68a);color:#111827;border:0}
+    button{appearance:none;border:1px solid #ffffff18;border-radius:14px;padding:10px 14px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.06)),var(--surface);color:var(--text);box-shadow:var(--shadow);cursor:pointer}
+    button:hover{border-color:#ffffff30}button:active{transform:translateY(1px)}button:focus-visible{outline:none;box-shadow:0 0 0 6px var(--ring)}
+    .primary{background:linear-gradient(135deg,var(--accent),var(--brand));border:0;color:#071018;font-weight:600}
+    .ghost{background:transparent;border-color:#ffffff22}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;position:sticky;top:54px;z-index:4}
+    .tab{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:14px;border:1px solid #ffffff18;background:var(--card)}
+    .tab[aria-selected="true"]{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.06));border-color:#ffffff30}
+    .view{display:none}.view.active{display:block}
+    .card{background:var(--card);border:1px solid #ffffff18;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}.stack{display:grid;gap:10px}
+    label{font-size:12px;color:var(--muted)} input,select,textarea{width:100%;padding:12px;border-radius:14px;border:1px solid #ffffff24;background:var(--surface);color:var(--text)}
+    input:focus,select:focus{box-shadow:0 0 0 6px var(--ring);border-color:transparent}
+    .metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}@media(max-width:860px){.metrics{grid-template-columns:repeat(3,1fr)}}
+    .pill{border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.04)),var(--surface);border:1px solid #ffffff1e;padding:16px;text-align:center}
+    .pill .n{font-size:28px;font-weight:800}.pill .l{font-size:12px;color:var(--muted);margin-top:4px}
+    .progress{height:10px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff22;overflow:hidden}.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--brand))}
+    .goal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px solid #ffffff22;background:var(--surface)}
+    .goal.done{border-color:#22c55e66;box-shadow:inset 0 0 0 1px #22c55e55}.goal .title{font-weight:600}.goal .sub{font-size:12px}
+    .weekday{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:12px;color:var(--muted)}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .day{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:12px;background:var(--surface);border:1px solid #ffffff18;cursor:pointer;user-select:none}
+    .day.off{opacity:.35}.day.since{background:linear-gradient(180deg,rgba(110,231,183,.14),rgba(96,165,250,.10))}.day.slip{background:linear-gradient(180deg,rgba(239,68,68,.22),rgba(239,68,68,.12));border-color:#ef444444}
+    .day.today{outline:2px solid #60a5fa}.table{width:100%;border-collapse:collapse}.table th,.table td{padding:10px;border-bottom:1px solid #ffffff18;text-align:left}.table th{color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div><h1>Streak</h1><div class="sub">Slutt med hva som helst – enkelt.</div></div>
+      </div>
+      <div class="bar">
+        <span id="streakChip" class="chip">Streak: 0 dager</span>
+        <button id="installBtn" hidden>Installer</button>
+        <button id="resetBtn" class="ghost">Nullstill</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Visninger">
+      <button class="tab" role="tab" aria-selected="true" data-view="oversikt">Oversikt</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="mål">Mål</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="kalender">Kalender</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="lag">Lag</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="innstillinger">Innstillinger</button>
+    </nav>
+
+    <section id="view-oversikt" class="view active">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div class="stack"><strong>Tid uten <span id="sName">…</span></strong><div class="sub" id="sinceLabel"></div></div>
+          <button id="shareBtn" class="ghost">Del</button>
+        </div>
+        <div class="metrics" id="timer"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Neste milepæler</strong><button id="quickAddGoals" class="ghost">Foreslå mål</button>
+        </div>
+        <div id="nextGoals" class="stack"></div>
+      </div>
+    </section>
+
+    <section id="view-mål" class="view">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Mål & belønninger</strong><button id="addGoal" class="primary">Legg til</button>
+        </div>
+        <div id="goals" class="stack"></div><div id="noGoals" class="sub" style="display:none">Ingen mål enda.</div>
+      </div>
+    </section>
+
+    <section id="view-kalender" class="view">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Kalender</strong>
+          <div class="row"><button id="prevMonth">◀</button><div class="chip" id="monthLabel"></div><button id="nextMonth">▶</button></div>
+        </div>
+        <div class="weekday"><div>Ma</div><div>Ti</div><div>On</div><div>To</div><div>Fr</div><div>Lø</div><div>Sø</div></div>
+        <div class="days" id="days"></div>
+      </div>
+    </section>
+
+    <section id="view-lag" class="view">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div class="stack"><strong>Poengtavle</strong><div class="sub" id="weekRange">Uke: —</div></div>
+          <div class="row"><button id="addMember" class="primary">Legg til deltaker</button><button id="shareBoard" class="ghost">Del stillingen</button></div>
+        </div>
+        <table class="table" id="board"><thead><tr><th>#</th><th>Navn</th><th>Streak</th><th>Poeng</th><th>Uke</th><th>Glipper</th><th>Handling</th></tr></thead><tbody id="boardBody"></tbody></table>
+        <div id="noMembers" class="sub" style="display:none">Ingen deltakere enda.</div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Forrige uke</strong><div class="sub" id="prevWeekRange">—</div>
+        </div>
+        <div id="prevWinners" class="stack"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Historikk – siste 8 uker</strong><span class="sub">Fullførte uker (man–søn)</span>
+        </div>
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div id="history8" class="stack" style="flex:1"></div>
+          <button id="exportCsv" class="ghost">Eksporter CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Poengregler</strong><button id="saveRules" class="ghost">Lagre regler</button>
+        </div>
+        <div class="row">
+          <div class="stack" style="min-width:160px"><label for="rulePerDay">+ poeng per dag</label><input id="rulePerDay" type="number" value="1"></div>
+          <div class="stack" style="min-width:160px"><label for="rulePerWeek">+ bonus per uke</label><input id="rulePerWeek" type="number" value="10"></div>
+          <div class="stack" style="min-width:160px"><label for="rulePerMonth">+ bonus per måned</label><input id="rulePerMonth" type="number" value="30"></div>
+          <div class="stack" style="min-width:160px"><label for="rulePerSlip">– straff per glipp</label><input id="rulePerSlip" type="number" value="-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-innstillinger" class="view">
+      <div class="card">
+        <div class="stack">
+          <div class="row">
+            <div class="stack" style="flex:1;min-width:240px"><label for="substance">Jeg slutter med</label><input id="substance" placeholder="f.eks. snus, alkohol, sukker …" autocomplete="off"></div>
+            <div class="stack" style="width:280px"><label for="startAt">Startet (dato og klokkeslett)</label><input id="startAt" type="datetime-local"></div>
+          </div>
+          <div class="row"><button id="saveSetup" class="primary">Lagre</button><button id="installBtnInline" class="ghost" hidden>Installer</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stack"><strong>Data</strong><div class="row"><button id="exportBtn">Eksporter</button><button id="importBtn">Importer</button><input id="filePicker" type="file" accept="application/json" hidden></div></div>
+      </div>
+    </section>
+  </div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
